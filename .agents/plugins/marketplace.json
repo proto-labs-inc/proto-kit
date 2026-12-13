@@ -8,7 +8,7 @@
     {
       "name": "proto",
       "source": "./",
-      "description": "Prototypes from your product's own code, built and served from your laptop by your coding agent."
+      "description": "Protos from your product's own code, built and served from your laptop by your coding agent."
     }
   ]
 }

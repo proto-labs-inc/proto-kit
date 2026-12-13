@@ -1,5 +1,7 @@
 # Choose how to iterate
 
+Use [Proto's conversation terminology](work-handoff.md#conversation-terminology) in replies and progress updates.
+
 When the user asks to iterate on an alternate (variant) or a set of alternates,
 use your best judgment to decide whether to edit the existing variants in place
 or create new variants. Follow explicit instructions first, then infer intent

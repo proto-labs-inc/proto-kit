@@ -1,6 +1,6 @@
 ---
 name: proto-variant-builder
-description: Writes one variant of one variant set in a Proto prototype workspace, in the variant's own module, following the brief file variant-set.mjs wrote for it. Dispatch one per variant, all in parallel, with that file and the variant's direction; the main agent owns the set's skeleton, App.tsx and the manifest.
+description: Writes one variant of one variant set in a Proto workspace, in the variant's own module, following the brief file variant-set.mjs wrote for it. Dispatch one per variant, all in parallel, with that file and the variant's direction; the main agent owns the set's skeleton, App.tsx and the manifest.
 model: fast
 ---
 

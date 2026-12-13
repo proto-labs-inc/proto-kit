@@ -5,6 +5,20 @@ by asking in the active conversation or pasting a website work/resume prompt.
 Old courier-delivery envelopes are retired. Do not execute or replay them; ask
 the user for a current work prompt instead.
 
+## Conversation terminology
+
+In replies and progress updates, call an item a **Proto** and use **Protos**
+for the plural, even when the maker uses the older word "prototype". For
+example, when asked "What does this prototype do?", say "This Proto …" in
+your reply. Refer to the app as **Proto** or **the Proto app**. Keep names,
+direct quotes, and technical identifiers as written.
+
+When explaining what a Proto is, use a branch as an analogy. “A Proto is
+like a branch of your app. It gives you a place to try changes and compare
+alternates before deciding what to ship.”
+
+## Saved briefs
+
 For a prompt with a brief ID:
 
 1. Use the configured app and authenticated `get_brief { briefId }`. Match the
@@ -20,7 +34,7 @@ For a prompt with a brief ID:
    the active conversation instead of reconstructing it from retired columns.
    Read the persisted `action`. An `add-variants` brief routes to the
    add-variants or create-variant-set skill; a `rebuild-section` brief
-   follows "Rebuilding one section" below. New prototypes are no longer
+   follows "Rebuilding one section" below. New Protos are no longer
    copied: a `create-prototype` brief cannot be built by this kit; tell the
    user so in one sentence. Do not infer action from a prototype slug.
 3. If a historical brief has no action, ask the user to choose its action in

@@ -20,6 +20,7 @@
  * than a failing one. Nothing is logged to stdout but protocol
  * messages; notes go to stderr, which hosts show as the server's log.
  */
+import { browserAnnotationInstructions, browserAnnotationTools, isBrowserAnnotationTool, callBrowserAnnotationTool } from "./browser-annotations.mjs";
 import { createInterface } from "node:readline";
 import { NOT_SET_UP, actingAs, pickCredential, post, readConfig, rememberCodebaseTeam } from "./mcp-call.mjs";
 
@@ -51,7 +52,7 @@ let clientInit = null; // the host's initialize params, replayed upstream
 
 const keyOf = (target) => `${target.app}\n${target.secret}`;
 
-function ensureUpstream(target) {
+function ensureUpstream(target, signal) {
   const key = keyOf(target);
   const existing = upstreams.get(key);
   if (existing) return existing.ready;
@@ -66,14 +67,14 @@ function ensureUpstream(target) {
         capabilities: clientInit?.capabilities ?? {},
         clientInfo: clientInit?.clientInfo ?? CLIENT_INFO,
       },
-    });
+    }, undefined, { signal });
     if (init.status >= 400)
       throw new Error(`the Proto app answered ${init.status} to initialize`);
     const reply = init.messages.find((m) => m.id === "proto-kit-init");
     if (!reply || reply.error)
       throw new Error(reply?.error?.message ?? "no initialize result from the Proto app");
     session.sessionId = init.sessionId;
-    await post(target, { jsonrpc: "2.0", method: "notifications/initialized" }, session.sessionId);
+    await post(target, { jsonrpc: "2.0", method: "notifications/initialized" }, session.sessionId, { signal });
     note(`connected to ${target.app}`);
     return reply.result;
   })();
@@ -90,7 +91,7 @@ function localInitialize(params) {
     capabilities: { tools: { listChanged: true } },
     serverInfo: { name: "proto", version: "0" },
     instructions:
-      "Proto is not set up on this laptop yet. Run the Proto setup skill; its tools appear once ~/.proto/config.json exists (or the Proto desktop app provides PROTO_TOKEN).",
+      browserAnnotationInstructions + " Cloud Proto tools require laptop setup; local Browser tools do not.",
   };
 }
 
@@ -170,9 +171,60 @@ async function forward(message) {
   for (const reply of res.messages) send(reply);
 }
 
+// A cloud call may already be initializing without a deadline. Discovery must
+// still return the local tools even while that independent call is pending.
+async function discoveryUpstream(target, signal) {
+  signal.throwIfAborted();
+  let onAbort;
+  const aborted = new Promise((_, reject) => {
+    onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try { return await Promise.race([ensureUpstream(target, signal), aborted]); }
+  finally { signal.removeEventListener("abort", onAbort); }
+}
+
+async function listTools(message) {
+  const signal = AbortSignal.timeout(2000);
+  let cloudTools = [];
+  let nextCursor;
+  try {
+    const config = resolveConfig();
+    if (config) {
+      const { credential } = pickCredential(config, {});
+      const target = { app: config.app, secret: credential.secret };
+      await discoveryUpstream(target, signal);
+      let session = upstreams.get(keyOf(target));
+      let response = await post(target, message, session?.sessionId, { signal });
+      if (response.status === 404 && session?.sessionId) {
+        upstreams.delete(keyOf(target));
+        await discoveryUpstream(target, signal);
+        session = upstreams.get(keyOf(target));
+        response = await post(target, message, session?.sessionId, { signal });
+      }
+      const answer = response.messages.find(reply => reply.id === message.id);
+      if (response.status >= 400 || answer?.error || !Array.isArray(answer?.result?.tools)) throw new Error("Cloud tools unavailable");
+      cloudTools = answer.result.tools;
+      nextCursor = answer.result.nextCursor;
+    }
+  } catch (error) { note(`cloud tool discovery unavailable; local Browser tools remain available: ${error.message}`); }
+  send({ jsonrpc: "2.0", id: message.id, result: { tools: [...cloudTools, ...browserAnnotationTools], ...(nextCursor ? { nextCursor } : {}) } });
+}
+
 async function handle(message) {
   if (message.method === "notifications/initialized") return; // sent upstream by ensureUpstream
-  if (message.method === "initialize") clientInit = message.params ?? null;
+  if (message.method === "initialize") {
+    clientInit = message.params ?? null;
+    send({ jsonrpc: "2.0", id: message.id, result: localInitialize(message.params) });
+    if (!resolveConfig()) watchForConfig();
+    return;
+  }
+  if (message.method === "ping") { send({ jsonrpc: "2.0", id: message.id, result: {} }); return; }
+  if (message.method === "tools/list") { await listTools(message); return; }
+  if (message.method === "tools/call" && isBrowserAnnotationTool(message.params?.name)) {
+    send({ jsonrpc: "2.0", id: message.id, result: await callBrowserAnnotationTool(message.params.name, message.params.arguments) });
+    return;
+  }
   const configured = resolveConfig() !== null;
   if (message.id === undefined) {
     if (configured) await forward(message);
@@ -182,12 +234,7 @@ async function handle(message) {
     await forward(message);
     return;
   }
-  if (message.method === "initialize") {
-    send({ jsonrpc: "2.0", id: message.id, result: localInitialize(message.params) });
-    watchForConfig();
-  } else if (message.method === "ping") send({ jsonrpc: "2.0", id: message.id, result: {} });
-  else if (message.method === "tools/list") send({ jsonrpc: "2.0", id: message.id, result: { tools: [] } });
-  else notConfigured(message.id);
+  notConfigured(message.id);
 }
 
 const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });

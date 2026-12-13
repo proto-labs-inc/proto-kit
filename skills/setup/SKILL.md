@@ -8,6 +8,8 @@ description: >-
 
 # Setup
 
+Use [Proto's conversation terminology](../../docs/work-handoff.md#conversation-terminology) in replies and progress updates.
+
 Setup installs and repairs the plugin and this laptop's local Proto records.
 Linking the laptop and connecting a codebase happen in the Proto desktop app, which writes `~/.proto/<codebase>/codebase.json` itself; new
 prototypes are built there as islands in the maker's own app, following

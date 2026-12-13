@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Read-only checker for Proto work: marker coverage, rect and pixel parity against the live page, state URL round-trips. Dispatch to verify a variant builder's claims in a copied prototype; it can run tools and read everything but cannot edit anything.
+description: Read-only checker for Proto work: marker coverage, rect and pixel parity against the live page, state URL round-trips. Dispatch to verify a variant builder's claims in a copied Proto; it can run tools and read everything but cannot edit anything.
 model: haiku
 disallowedTools:
   - Write

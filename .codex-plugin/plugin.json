@@ -1,7 +1,7 @@
 {
   "name": "proto",
   "version": "0.1.0+codex.20261007213044",
-  "description": "Proto on your laptop: link your account, then edit, serve and publish your existing copied Proto prototypes, driven by your coding agent. New prototypes are forks of your own app, made from the Proto desktop app.",
+  "description": "Proto on your laptop: link your account, then edit, serve and publish your existing copied Protos, driven by your coding agent. New Protos are forks of your own app, made from the Proto desktop app.",
   "author": {
     "name": "Proto Labs"
   },

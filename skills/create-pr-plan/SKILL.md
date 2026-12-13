@@ -1,9 +1,11 @@
 ---
 name: create-pr-plan
-description: Decompose a prototype's implementation into focused, ordered pull-request slices and record the plan in Proto. Use when the user asks to split prototype work into PRs; use implement-pr-plan to build them. Only for a copied prototype, a workspace under ~/.proto/<codebase>/prototypes/<slug>/ with public/prototype.json. A prototype forked from the maker's own app follows the islands brief Proto sends with the message instead.
+description: Decompose a Proto's implementation into focused, ordered pull-request slices and record the plan in Proto. Use when the user asks to split Proto work into PRs; use implement-pr-plan to build them. Only for a copied Proto, a workspace under ~/.proto/<codebase>/prototypes/<slug>/ with public/prototype.json. A Proto forked from the maker's own app follows the islands brief Proto sends with the message instead.
 ---
 
 # Create a PR plan
+
+Use [Proto's conversation terminology](../../docs/work-handoff.md#conversation-terminology) in replies and progress updates.
 
 Create or revise only the implementation plan for an existing Proto prototype. This skill does not create a prototype, implement code changes, create branches, or open pull requests. When the user asks to implement planned entries, hand off to `implement-pr-plan`.
 
