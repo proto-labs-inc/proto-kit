@@ -20,7 +20,8 @@ export const browserAnnotationTools = [
 const operations = { get_browser_page: "active", list_browser_annotation_pages: "pages", read_browser_annotations: "read", complete_browser_annotations: "complete", capture_browser_alternate_preview: "capture-preview" };
 export function isBrowserAnnotationTool(name) { return Object.hasOwn(operations, name); }
 
-async function connection(profile) {
+/** The running Proto app's local connection: the named profile, or the only one running. */
+export async function connection(profile) {
   const registry = process.env.PROTO_BROWSER_CONNECTION_DIR ?? join(homedir(), ".proto", "browser-connections");
   let names;
   try { names = await readdir(registry); }

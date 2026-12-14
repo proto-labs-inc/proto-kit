@@ -22,6 +22,7 @@
  */
 import { browserAnnotationInstructions, browserAnnotationTools, isBrowserAnnotationTool, callBrowserAnnotationTool } from "./browser-annotations.mjs";
 import { createInterface } from "node:readline";
+import { captureIncoming, captureOutgoing, finishCapture } from "./chat-capture.mjs";
 import { NOT_SET_UP, actingAs, pickCredential, post, readConfig, rememberCodebaseTeam } from "./mcp-call.mjs";
 
 const PROTOCOL_VERSION = "2025-03-26";
@@ -41,7 +42,11 @@ function codebaseOf(message) {
   return message.method === "tools/call" ? message.params?.arguments?.codebase : undefined;
 }
 
-const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
+const callIds = new Set(); // tool calls waiting for an answer, for chat capture
+const send = (message) => {
+  captureOutgoing(message, callIds);
+  process.stdout.write(JSON.stringify(message) + "\n");
+};
 const note = (text) => process.stderr.write(`proto mcp: ${text}\n`);
 
 // One upstream session per (endpoint, bearer), kept side by side: a
@@ -248,11 +253,17 @@ lines.on("line", (line) => {
     return;
   }
   const messages = Array.isArray(message) ? message : [message];
-  for (const m of messages)
+  for (const m of messages) {
+    if (m.method === "tools/call" && m.id !== undefined) callIds.add(m.id);
+    captureIncoming(m);
     handle(m).catch((err) => {
       note(`unexpected: ${err.message}`);
       if (m.id !== undefined)
         send({ jsonrpc: "2.0", id: m.id, error: { code: -32000, message: `Proto app request failed: ${err.message}` } });
     });
+  }
 });
-lines.on("close", () => process.exit(0));
+// The open turn goes to the app before exit; a slow app does not hold the agent's shutdown long.
+const exitAfterCapture = () => Promise.race([finishCapture(), new Promise((resolve) => setTimeout(resolve, 3000))]).finally(() => process.exit(0));
+lines.on("close", exitAfterCapture);
+for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, exitAfterCapture);
